@@ -286,6 +286,9 @@ img,svg,canvas,video{max-width:100%}
 </div>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>window.NT_CLOUD={"app": "clinic", "product": "Clinic Manager", "buyUrl": "https://nyansatek.systems/product-clinic.html", "price": {"standard": 500, "yearly": 5000}};</script>
+<script src="cloud.js"></script>
 <script>
 (function(){
 'use strict';
@@ -341,7 +344,7 @@ K.icon=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(I
 
 /* ================= storage ================= */
 const KEY=()=>'nyansatek_sample_'+C.id;
-function save(){try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){}}
+function save(){if(window.NTC&&NTC.on()){NTC.changed();return;}try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){}}
 function load(){
   let d=null;try{d=JSON.parse(localStorage.getItem(KEY()));}catch(e){}
   if(d&&d.v===C.version){S=d;}else{reseed();}
@@ -356,7 +359,7 @@ function reseed(){
 Object.defineProperty(K,'S',{get:()=>S});
 K.save=save;
 K.T=n=>{if(!S.t[n])S.t[n]=[];return S.t[n];};
-K.uid=p=>(p||'x')+(++S.seq);
+K.uid=p=>(p||'x')+(window.NTC&&NTC.on()?NTC.rid():(++S.seq));
 K.get=(n,id)=>K.T(n).find(r=>r.id===id);
 K.add=(n,row)=>{row.id=row.id||K.uid(n[0]);K.T(n).push(row);save();return row;};
 K.upd=(n,id,patch)=>{const r=K.get(n,id);if(r)Object.assign(r,patch);save();return r;};
@@ -372,7 +375,7 @@ K.log=text=>{const a=K.T('activity');a.unshift({id:K.uid('a'),at:new Date().toIS
 
 /* ================= SMS queue ================= */
 const segs=m=>Math.max(1,Math.ceil(String(m).length/160));
-K.sms=(to,msg,kind,name)=>{
+K.sms=(to,msg,kind,name)=>{if(window.NTC&&NTC.on())return NTC.sms(to,msg,kind,name);
   if(!to)return false;
   K.T('sms').unshift({id:K.uid('m'),to:String(to),name:name||'',msg,kind:kind||'General',status:'queued',at:new Date().toISOString(),credits:segs(msg)});
   save();chromeTop();
@@ -693,7 +696,7 @@ function renderSms(el){
 }
 
 /* ================= settings ================= */
-function renderSettings(el){
+function renderSettings(el){if(window.NTC&&NTC.on()){NTC.settings(el);return;}
   const st=S.settings;
   el.innerHTML='<div class="grid2"><div class="stack"><div class="card"><h3>Organisation</h3><div class="fgrid">'+
    '<label class="fld full"><span>Name shown on receipts and screens</span><input id="s_org" value="'+esc(st.org)+'"></label>'+
@@ -718,8 +721,10 @@ function renderSettings(el){
 }
 
 /* ================= shell ================= */
+function allowed(n){return !n.roles||!user||n.roles.includes(user.role);}
+function allNavDefs(){return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]);}
 function navItems(){
-  return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{gap:1},{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]);
+  return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{gap:1},{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]).filter(n=>!(window.NTC&&NTC.on()&&n.id==='sms')).filter(allowed);
 }
 function titleOf(id){const n=navItems().find(x=>x.id===id);return n?n.label:'';}
 function chromeSide(){
@@ -727,16 +732,18 @@ function chromeSide(){
   s.innerHTML='<div class="brand"><div class="mono">'+esc(initials(S.settings.org))+'</div><div><b>'+esc(S.settings.org)+'</b><small>'+esc(C.product)+'</small><span class="nt-by"><svg class="nt-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="#D9A833" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 32C32 21 24 15 18 20C12 25 15 34 24 34C29 34 32 31 32 32C32 40 40 47 46 43"/><path d="M32 32C32 21 40 15 46 20C52 25 49 34 40 34C36.4 34 33.6 32.6 32.4 30.8M30.2 33.6C27 39 20 45 18 43"/></g></svg><span>by <b>NYANSATEK</b></span></span></div></div><nav class="nav" aria-label="Main">'+
    navItems().map(n=>n.gap?'<div class="gap"></div>':'<button type="button" data-nav="'+n.id+'" class="'+(n.id===cur?'on':'')+'">'+K.icon(n.icon)+'<span>'+esc(n.label)+'</span></button>').join('')+'</nav>'+
    '<div class="foot"><div><b>'+esc(user?user.name:'')+'</b><span>'+esc(user?user.role:'')+'</span></div><button type="button" data-act="logout">Sign out</button></div>';
-  s.onclick=e=>{const b=e.target.closest('[data-nav]');if(b){go(b.dataset.nav);return;}if(e.target.closest('[data-act="logout"]')){sessionStorage.removeItem(KEY()+'_u');user=null;showLogin();}};
+  s.onclick=e=>{const b=e.target.closest('[data-nav]');if(b){go(b.dataset.nav);return;}if(e.target.closest('[data-act="logout"]')){if(window.NTC&&NTC.on()){NTC.signOut();return;}sessionStorage.removeItem(KEY()+'_u');user=null;showLogin();}};
 }
 function chromeTop(){
   const t=document.getElementById('top');if(!t)return;
   const q=K.T('sms').filter(m=>m.status==='queued').length;
   t.innerHTML='<h1>'+esc(titleOf(cur))+'</h1><div class="r"><button type="button" class="net'+(S.online?' on':'')+'" data-act="net" title="Demo switch \u2014 simulates the internet connection"><span class="dot"></span>'+(S.online?'Online \u2014 sending SMS':'Working offline')+'</button><span class="chip">SMS credits <b>'+S.sms.balance+'</b>'+(q?'<i>'+q+' waiting</i>':'')+'</span></div>';
   t.onclick=e=>{if(e.target.closest('[data-act="net"]'))setOnline(!S.online);};
+  if(window.NTC&&NTC.on())NTC.top(t);
 }
 function chromeAll(){chromeSide();chromeTop();}
 function go(id){
+  const nd=allNavDefs().find(n=>n.id===id);if(nd&&!allowed(nd))id='dashboard';
   cur=id;chromeAll();
   const el=document.getElementById('view');
   el.onclick=el.onchange=el.oninput=null;
@@ -764,6 +771,7 @@ K.start=cfg=>{
   r.setProperty('--accent-soft',hex2rgba(C.accent,.18));r.setProperty('--ink-soft',hex2rgba(C.ink,.1));
   document.title=C.name+' \u2014 '+C.product;
   const st=document.createElement('style');st.textContent=RCPT_CSS;document.head.appendChild(st);
+  if(window.NTC&&NTC.boot({C,K,getS:()=>S,setS:v=>{S=v;},setUser:u=>{user=u;},enter,go,cur:()=>cur,chromeAll,navDefs:allNavDefs}))return;
   load();
   let u=null;try{u=JSON.parse(sessionStorage.getItem(KEY()+'_u'));}catch(e){}
   if(u){user=u;enter();}else showLogin();
@@ -773,7 +781,13 @@ K.start=cfg=>{
 </script>
 <script>
 const {esc,money,T,add,upd,get,today,addDays,diffDays,fmtDate,fmtDay,badge,sum,pad,nowTime}=K;
-const DOCS=['Dr. Kwame Owusu-Ansah','Dr. Efua Amankwah','Nurse Adjei'];
+const DOCS0=['Dr. Kwame Owusu-Ansah','Dr. Efua Amankwah','Nurse Adjei'];
+const docs=()=>{const l=T('practitioners').filter(x=>x.active!=='no').map(x=>x.name);return l.length?l:['(add practitioners in Clinic setup)'];};
+const clinical=()=>{const u=K.user();return !u||u.role!=='Front desk';};   // diagnoses, vitals and prescriptions stay with clinical staff
+const vitalsLine=v=>[v.temp?'Temp '+v.temp+'\u00B0C':'',v.bp?'BP '+v.bp:'',v.pulse?'Pulse '+v.pulse:'',v.weight?v.weight+' kg':''].filter(Boolean).join(' \u00B7 ');
+const printRx=v=>{const p=get('patients',v.patientId)||{};K.printDoc('Prescription','<p><b>Patient:</b> '+esc(p.name||'')+' ('+esc(p.code||'')+') \u00B7 '+age(p.dob)+' yrs \u00B7 '+esc(p.gender||'')+'</p><p><b>Allergies:</b> '+esc(p.allergies||'None known')+'</p><p><b>Date:</b> '+fmtDate(v.date)+'</p>'+(v.diagnosis?'<p><b>Diagnosis:</b> '+esc(v.diagnosis)+'</p>':'')+'<h2>Rx</h2><p style="white-space:pre-wrap;font-size:15px">'+esc(v.rx||'')+'</p><p style="margin-top:40px">Prescriber: '+esc(v.doctor)+'<br><br>Signature: ______________________</p>');};
+const takePay=(v,after)=>K.formModal({title:'Take payment \u2014 '+pname(v.patientId),saveLabel:'Record payment',fields:[{k:'amount',l:'Amount (GH\u20B5)',t:'number',step:'0.01',def:bal(v),req:1},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
+  onSave:x=>{if(!(x.amount>0)){K.toast('Enter an amount','bad');return false;}v.paid=(v.paid||0)+x.amount;v.payments=(v.payments||[]).concat([{date:today(),amount:x.amount,method:x.method,by:(K.user()||{}).name||''}]);K.save();K.log('Payment '+money(x.amount)+' \u2014 '+pname(v.patientId));if(after)after();K.showReceipt(visitReceipt(v));}});
 const pname=id=>{const p=get('patients',id);return p?p.name:'\u2014';};
 const pOpts=()=>T('patients').map(p=>({v:p.id,l:p.name+' ('+p.code+')'}));
 const age=dob=>{if(!dob)return '\u2014';const d=K.parse(dob),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;return a;};
@@ -783,18 +797,20 @@ const stLabel={booked:'Booked',waiting:'Waiting',consult:'In consultation',done:
 const visitReceipt=v=>({title:'Consultation receipt',meta:[['Date',fmtDate(v.date)],['Patient',pname(v.patientId)],['Seen by',v.doctor]],totals:[['Consultation and treatment',money(v.fee)],['Paid',money(v.paid),1],['Balance',money(bal(v))]],foot:'Wishing you good health'});
 
 const APP_CONFIG={
+ cloudSeed(K){return {};},
+ cloudTagline:'Patient queue, appointments, records with vitals and prescriptions, and billing. Saved online and on your device, so the clinic keeps working without internet.',
  id:'clinic',version:1,name:'Grace Family Clinic',product:'Clinic Manager',sender:'GRACECLINIC',phone:'0322 000 444',
  ink:'#0c4a63',accent:'#1fb5c9',accentInk:'#03242e',smsBalance:526,
  tagline:'Queue, appointments, patient records and billing \u2014 kept on the clinic\u2019s own computer.',
- users:[{name:'Dr. Kwame Owusu-Ansah',role:'Doctor'},{name:'Nurse Adjei',role:'Front desk'}],
- nav:[{id:'queue',label:'Today\u2019s queue',icon:'list'},{id:'appts',label:'Appointments',icon:'cal'},{id:'patients',label:'Patients',icon:'users'},{id:'visits',label:'Visits and billing',icon:'cash'}],
+ users:[{name:'Dr. Kwame Owusu-Ansah',role:'Doctor'},{name:'Nurse Adjei',role:'Front desk'},{name:'Mrs. Grace Boateng',role:'Administrator'}],
+ nav:[{id:'queue',label:'Today\u2019s queue',icon:'list'},{id:'appts',label:'Appointments',icon:'cal'},{id:'patients',label:'Patients',icon:'users'},{id:'visits',label:'Visits and billing',icon:'cash'},{id:'setup',label:'Clinic setup',icon:'gear',roles:['Administrator','Doctor']}],
 
  seed(K){
   const r=K.rng(21);
   const P=[['Akosua Frimpong','Female','1988-04-12','Adabraka, Kumasi','Penicillin'],['Kwesi Appiah','Male','1975-09-30','Bantama','None known'],['Efua Quaye','Female','2016-02-08','Asokwa','None known'],['Nana Yaa Ofori','Female','1992-11-21','Ahodwo','None known'],
    ['Kojo Antwi','Male','1960-06-03','Suame','Sulfa drugs'],['Adwoa Badu','Female','1999-01-17','Nhyiaeso','None known'],['Fiifi Ansah','Male','2010-08-25','Kwadaso','None known'],['Esi Mensima','Female','1983-12-09','Oforikrom','None known'],
    ['Kwabena Osei','Male','1955-03-14','Asafo','Aspirin'],['Afia Kyei','Female','2003-07-07','Ayigya','None known'],['Selorm Agbenyega','Male','1990-10-02','Tanoso','None known'],['Ewurabena Aidoo','Female','1978-05-19','Danyame','None known']];
-  const patients=P.map((p,i)=>({id:'p'+(i+1),code:'GFC-P-'+pad(i+1,4),name:p[0],gender:p[1],dob:p[2],phone:'024000'+(3001+i),address:p[3],allergies:p[4]}));
+  const patients=P.map((p,i)=>({id:'p'+(i+1),code:'P-'+pad(i+1,4),name:p[0],gender:p[1],dob:p[2],phone:'024000'+(3001+i),address:p[3],allergies:p[4]}));
   const t=today();
   const A=[[0,'08:30','Dr. Kwame Owusu-Ansah','Fever and headache','done',1],[1,'09:00','Dr. Efua Amankwah','Blood pressure review','done',2],[2,'09:20','Dr. Efua Amankwah','Child cough','consult',3],
    [3,'09:40','Dr. Kwame Owusu-Ansah','Stomach pain','waiting',4],[4,'10:00','Dr. Kwame Owusu-Ansah','Diabetes check','waiting',5],[5,'10:10','Nurse Adjei','Antenatal visit','waiting',6],
@@ -805,11 +821,12 @@ const APP_CONFIG={
   const comp=['Malaria','Cough and cold','Hypertension review','Stomach ache','Back pain','Routine check-up','Skin infection'];
   for(let d=6;d>=1;d--)for(let k=0;k<3+Math.floor(r()*3);k++){
     const fee=[50,80,120,150,200][Math.floor(r()*5)];const paid=r()<.8?fee:Math.round(fee*.5);
-    visits.push({id:'v'+n++,patientId:'p'+(1+Math.floor(r()*12)),date:addDays(t,-d),doctor:DOCS[Math.floor(r()*3)],complaint:comp[Math.floor(r()*comp.length)],diagnosis:'',fee,paid,method:['Cash','Mobile Money','Cash'][Math.floor(r()*3)]});
+    visits.push({id:'v'+n++,patientId:'p'+(1+Math.floor(r()*12)),date:addDays(t,-d),doctor:DOCS0[Math.floor(r()*3)],complaint:comp[Math.floor(r()*comp.length)],diagnosis:'',fee,paid,method:['Cash','Mobile Money','Cash'][Math.floor(r()*3)]});
   }
-  visits.push({id:'v'+n++,patientId:'p1',date:t,doctor:DOCS[0],complaint:'Fever and headache',diagnosis:'Malaria',fee:120,paid:120,method:'Cash'});
-  visits.push({id:'v'+n++,patientId:'p2',date:t,doctor:DOCS[1],complaint:'Blood pressure review',diagnosis:'Hypertension, stable',fee:80,paid:50,method:'Mobile Money'});
-  return{patients,appointments,visits};
+  visits.push({id:'v'+n++,patientId:'p1',date:t,doctor:DOCS0[0],complaint:'Fever and headache',diagnosis:'Malaria',fee:120,paid:120,method:'Cash'});
+  visits.push({id:'v'+n++,patientId:'p2',date:t,doctor:DOCS0[1],complaint:'Blood pressure review',diagnosis:'Hypertension, stable',fee:80,paid:50,method:'Mobile Money'});
+  const practitioners=DOCS0.map((n,i)=>({id:'dr'+(i+1),name:n,title:i<2?'Doctor':'Nurse',active:'yes'}));
+  return{patients,appointments,visits,practitioners};
  },
 
  views:{
@@ -819,19 +836,19 @@ const APP_CONFIG={
     const col=(key,title,btn)=>{const rows=list.filter(a=>a.status===key);
       return '<div class="col"><h4>'+title+'<span>'+rows.length+'</span></h4>'+(rows.length?rows.map(a=>'<div class="qc"><div>'+(a.q?'<span class="n">'+a.q+'</span>':'')+'<b>'+esc(pname(a.patientId))+'</b></div><p>'+esc(a.reason)+'<br>'+esc(a.time)+' \u00B7 '+esc(a.doctor)+'</p>'+(btn?'<button class="btn sm '+btn[1]+'" data-act="'+btn[2]+'" data-id="'+a.id+'">'+btn[0]+'</button>':'')+'</div>').join(''):'<div class="small muted" style="padding:6px 4px">Nobody here</div>')+'</div>';};
     el.innerHTML='<div class="bar"><span class="muted">'+esc(fmtDay(today()))+' \u00B7 records stay on this computer</span><span class="sp"></span><button class="btn pri" data-act="walk">+ Walk-in patient</button></div>'+
-     '<div class="kan">'+col('booked','Booked for today',['Check in','','in'])+col('waiting','Waiting',['Call in','acc','call'])+col('consult','In consultation',['Finish visit','pri','fin'])+col('done','Seen',null)+'</div>';
+     '<div class="kan">'+col('booked','Booked for today',['Check in','','in'])+col('waiting','Waiting',['Call in','acc','call'])+col('consult','In consultation',clinical()?['Finish visit','pri','fin']:null)+col('done','Seen',null)+'</div>';
    };
    const nextQ=()=>Math.max(0,...T('appointments').filter(a=>a.date===today()).map(a=>a.q||0))+1;
    draw();
    K.bind(el,{
     in:id=>{upd('appointments',id,{status:'waiting',q:nextQ()});K.log(pname(get('appointments',id).patientId)+' checked in');draw();},
     call:id=>{upd('appointments',id,{status:'consult'});draw();},
-    walk:()=>K.formModal({title:'Walk-in patient',fields:[{k:'patientId',l:'Patient',t:'pick',opts:pOpts,req:1,w:'full'},{k:'reason',l:'Reason for visit',req:1,w:'full'},{k:'doctor',l:'See',t:'select',opts:DOCS,blank:false}],
+    walk:()=>K.formModal({title:'Walk-in patient',fields:[{k:'patientId',l:'Patient',t:'pick',opts:pOpts,req:1,w:'full'},{k:'reason',l:'Reason for visit',req:1,w:'full'},{k:'doctor',l:'See',t:'select',opts:docs,blank:false}],
       onSave:v=>{add('appointments',{patientId:v.patientId,date:today(),time:nowTime(),doctor:v.doctor,reason:v.reason,status:'waiting',q:nextQ()});K.log('Walk-in: '+pname(v.patientId));draw();}}),
     fin:id=>{const a=get('appointments',id);
-     K.formModal({title:'Finish visit \u2014 '+pname(a.patientId),saveLabel:'Save visit',fields:[{k:'diagnosis',l:'Diagnosis and notes',t:'textarea'},{k:'fee',l:'Fee (GH\u20B5)',t:'number',step:'0.01',req:1,def:80},{k:'paid',l:'Paid now (GH\u20B5)',t:'number',step:'0.01',def:80},{k:'method',l:'Payment method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
-      onSave:v=>{const vis=add('visits',{patientId:a.patientId,date:today(),doctor:a.doctor,complaint:a.reason,diagnosis:v.diagnosis,fee:v.fee,paid:v.paid||0,method:v.method});upd('appointments',id,{status:'done'});
-       K.log('Visit completed \u2014 '+pname(a.patientId));draw();if(vis.paid>0)K.showReceipt(visitReceipt(vis));}});}
+     K.formModal({title:'Finish visit \u2014 '+pname(a.patientId),saveLabel:'Save visit',fields:[{k:'temp',l:'Temperature (\u00B0C)',t:'number',step:'0.1'},{k:'bp',l:'Blood pressure',ph:'e.g. 120/80'},{k:'pulse',l:'Pulse (per min)',t:'number'},{k:'weight',l:'Weight (kg)',t:'number',step:'0.1'},{k:'diagnosis',l:'Diagnosis and notes',t:'textarea'},{k:'rx',l:'Prescription',t:'textarea',hint:'One medicine per line, with dose and duration. It prints for the patient to take to a pharmacy.'},{k:'fee',l:'Fee (GH\u20B5)',t:'number',step:'0.01',req:1,def:80},{k:'paid',l:'Paid now (GH\u20B5)',t:'number',step:'0.01',def:80},{k:'method',l:'Payment method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
+      onSave:v=>{const vis=add('visits',{patientId:a.patientId,date:today(),doctor:a.doctor,complaint:a.reason,diagnosis:v.diagnosis,rx:v.rx||'',temp:v.temp||'',bp:v.bp||'',pulse:v.pulse||'',weight:v.weight||'',fee:v.fee,paid:v.paid||0,method:v.method,payments:(v.paid||0)>0?[{date:today(),amount:v.paid,method:v.method,by:(K.user()||{}).name||''}]:[]});upd('appointments',id,{status:'done'});
+       K.log('Visit completed \u2014 '+pname(a.patientId));draw();if(vis.rx)K.confirm('Print the prescription for '+pname(a.patientId)+'?','Print prescription',()=>printRx(vis));else if(vis.paid>0)K.showReceipt(visitReceipt(vis));}});}
    });
   },
 
@@ -839,7 +856,7 @@ const APP_CONFIG={
    K.crud(el,{table:'appointments',noun:'appointment',addLabel:'Book appointment',search:[a=>pname(a.patientId),'reason','doctor'],searchPh:'Search appointments\u2026',sort:(a,b)=>(a.date+a.time).localeCompare(b.date+b.time),
     chips:[{l:'Upcoming',fn:a=>a.date>=today()},{l:'Today',fn:a=>a.date===today()},{l:'All'}],
     cols:[{l:'When',f:a=>'<b>'+fmtDay(a.date)+'</b><span class="sub2">'+esc(a.time)+'</span>'},{l:'Patient',f:a=>esc(pname(a.patientId))},{l:'Seeing',k:'doctor'},{l:'Reason',k:'reason'},{l:'Status',f:a=>badge(stLabel[a.status],stTone[a.status])}],
-    fields:[{k:'patientId',l:'Patient',t:'pick',opts:pOpts,req:1,w:'full'},{k:'date',l:'Date',t:'date',req:1},{k:'time',l:'Time',t:'time',req:1},{k:'doctor',l:'Seeing',t:'select',opts:DOCS,blank:false},{k:'reason',l:'Reason',req:1},{k:'status',l:'Status',t:'select',opts:[{v:'booked',l:'Booked'},{v:'waiting',l:'Waiting'},{v:'consult',l:'In consultation'},{v:'done',l:'Seen'},{v:'cancelled',l:'Cancelled'}],blank:false}],
+    fields:[{k:'patientId',l:'Patient',t:'pick',opts:pOpts,req:1,w:'full'},{k:'date',l:'Date',t:'date',req:1},{k:'time',l:'Time',t:'time',req:1},{k:'doctor',l:'Seeing',t:'select',opts:docs,blank:false},{k:'reason',l:'Reason',req:1},{k:'status',l:'Status',t:'select',opts:[{v:'booked',l:'Booked'},{v:'waiting',l:'Waiting'},{v:'consult',l:'In consultation'},{v:'done',l:'Seen'},{v:'cancelled',l:'Cancelled'}],blank:false}],
     defaults:()=>({date:addDays(today(),1),time:'09:00',status:'booked'}),
     topHtml:'<button class="btn" data-act="remindAll">Remind tomorrow\u2019s patients</button>',
     actions:[{a:'rem',l:'Send reminder',show:a=>a.status==='booked',fn:a=>{const p=get('patients',a.patientId);if(p){K.sms(p.phone,'Dear '+K.firstName(p.name)+', a reminder of your appointment at '+K.S.settings.org+' on '+fmtDay(a.date)+' at '+a.time+'.','Reminder',p.name);K.toast('Reminder queued','ok');}}}],
@@ -850,18 +867,25 @@ const APP_CONFIG={
    K.crud(el,{table:'patients',noun:'patient',addLabel:'Register patient',search:['name','code','phone'],searchPh:'Search patients\u2026',sort:(a,b)=>a.name.localeCompare(b.name),
     cols:[{l:'Patient',f:p=>'<b>'+esc(p.name)+'</b><span class="sub2">'+esc(p.code)+'</span>'},{l:'Age',f:p=>age(p.dob)+' \u00B7 '+esc(p.gender)},{l:'Phone',k:'phone'},{l:'Allergies',f:p=>p.allergies&&p.allergies!=='None known'?badge(p.allergies,'bad'):'<span class="muted">None known</span>'}],
     fields:[{k:'name',l:'Full name',req:1,w:'full'},{k:'gender',l:'Gender',t:'select',opts:['Female','Male'],req:1},{k:'dob',l:'Date of birth',t:'date'},{k:'phone',l:'Phone',t:'tel',req:1},{k:'address',l:'Address'},{k:'allergies',l:'Allergies',def:'None known',w:'full'}],
-    before:(v,row)=>{if(!row)v.code=K.code('GFC-P-','patients');return v;},
-    actions:[{a:'h',l:'History',fn:p=>{const vs=T('visits').filter(v=>v.patientId===p.id).sort((a,b)=>b.date.localeCompare(a.date));
-      K.modal({title:p.name+' \u2014 visit history',wide:true,body:K.table([{l:'Date',f:v=>fmtDate(v.date)},{l:'Seen by',k:'doctor'},{l:'Complaint',k:'complaint'},{l:'Diagnosis',f:v=>esc(v.diagnosis||'\u2014')},{l:'Fee',cls:'num',f:v=>money(v.fee)}],vs,{empty:'No visits yet'}),buttons:[{l:'Close'}]});}}]});
+    before:(v,row)=>{if(!row)v.code=K.code('P-','patients');return v;},
+    actions:[{a:'h',l:'History',show:()=>clinical(),fn:p=>{const vs=T('visits').filter(v=>v.patientId===p.id).sort((a,b)=>b.date.localeCompare(a.date));
+      K.modal({title:p.name+' \u2014 visit history',wide:true,body:K.table([{l:'Date',f:v=>fmtDate(v.date)},{l:'Seen by',k:'doctor'},{l:'Complaint',k:'complaint'},{l:'Vitals',f:v=>esc(vitalsLine(v)||'\u2014')},{l:'Diagnosis',f:v=>esc(v.diagnosis||'\u2014')+(v.rx?'<span class="sub2">Rx: '+esc(v.rx).replace(/\n/g,'; ')+'</span>':'')},{l:'Fee',cls:'num',f:v=>money(v.fee)}],vs,{empty:'No visits yet'}),buttons:[{l:'Close'}]});}}]});
+  },
+
+  setup(el){
+   K.crud(el,{table:'practitioners',noun:'practitioner',addLabel:'Add practitioner',search:['name','title'],sort:(a,b)=>a.name.localeCompare(b.name),noDelete:true,
+    cols:[{l:'Name',f:x=>'<b>'+esc(x.name)+'</b>'},{l:'Title',k:'title'},{l:'Takes appointments',f:x=>x.active==='no'?badge('No','mute'):badge('Yes','ok')}],
+    fields:[{k:'name',l:'Name as patients see it',req:1,w:'full',ph:'e.g. Dr. Ama Owusu'},{k:'title',l:'Title',t:'select',opts:['Doctor','Physician assistant','Nurse','Midwife','Lab technician','Other'],blank:false},{k:'active',l:'Takes appointments',t:'select',opts:[{v:'yes',l:'Yes'},{v:'no',l:'No'}],blank:false}],
+    defaults:()=>({title:'Doctor',active:'yes'})});
   },
 
   visits(el){
    K.crud(el,{table:'visits',noun:'visit',addLabel:'Record visit',search:[v=>pname(v.patientId),'complaint','diagnosis','doctor'],searchPh:'Search visits\u2026',range:{key:'date',def:'week'},sort:(a,b)=>b.date.localeCompare(a.date),
     cols:[{l:'Date',f:v=>fmtDate(v.date)},{l:'Patient',f:v=>'<b>'+esc(pname(v.patientId))+'</b><span class="sub2">'+esc(v.complaint)+'</span>'},{l:'Seen by',k:'doctor'},{l:'Fee',cls:'num',f:v=>money(v.fee)},{l:'Paid',cls:'num',f:v=>money(v.paid)},{l:'Balance',cls:'num',f:v=>bal(v)>0?badge(money(bal(v)),'warn'):badge('Settled','ok')}],
-    fields:[{k:'patientId',l:'Patient',t:'pick',opts:pOpts,req:1,w:'full'},{k:'date',l:'Date',t:'date',req:1},{k:'doctor',l:'Seen by',t:'select',opts:DOCS,blank:false},{k:'complaint',l:'Complaint',req:1,w:'full'},{k:'diagnosis',l:'Diagnosis and notes',t:'textarea'},{k:'fee',l:'Fee (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'paid',l:'Paid (GH\u20B5)',t:'number',step:'0.01'},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
+    fields:[{k:'patientId',l:'Patient',t:'pick',opts:pOpts,req:1,w:'full'},{k:'date',l:'Date',t:'date',req:1},{k:'doctor',l:'Seen by',t:'select',opts:docs,blank:false},{k:'complaint',l:'Complaint',req:1,w:'full'},{k:'diagnosis',l:'Diagnosis and notes',t:'textarea'},{k:'fee',l:'Fee (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'paid',l:'Paid (GH\u20B5)',t:'number',step:'0.01'},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
     defaults:()=>({date:today(),paid:0}),before:v=>{v.paid=v.paid||0;return v;},
     summary:rows=>K.strip([['Billed',money(sum(rows,v=>v.fee))],['Collected',money(sum(rows,v=>v.paid))],['Outstanding',money(sum(rows,bal))],['Visits',rows.length]]),
-    actions:[{a:'r',l:'Receipt',fn:v=>K.showReceipt(visitReceipt(v))}]});
+    actions:[{a:'p',l:'Take payment',show:v=>bal(v)>0,fn:(v,paint)=>takePay(v,paint)},{a:'r',l:'Receipt',fn:v=>K.showReceipt(visitReceipt(v))},{a:'x',l:'Prescription',show:v=>!!v.rx&&clinical(),fn:v=>printRx(v)}]});
   }
  },
 
