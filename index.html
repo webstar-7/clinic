@@ -800,6 +800,27 @@ const stTone={booked:'info',waiting:'warn',consult:'ok',done:'mute',cancelled:'b
 const stLabel={booked:'Booked',waiting:'Waiting',consult:'In consultation',done:'Seen',cancelled:'Cancelled'};
 const visitReceipt=v=>({title:'Consultation receipt',meta:[['Date',fmtDate(v.date)],['Patient',pname(v.patientId)],['Seen by',v.doctor]],totals:[['Consultation and treatment',money(v.fee)],['Paid',money(v.paid),1],['Balance',money(bal(v))]],foot:'Wishing you good health'});
 
+
+// How to use: the narrated video for the signed-in person's role, the other roles' videos, and the written steps
+const NT_GUIDE_ROLES={"Doctor": "clinic-doctor", "Front desk": "clinic-frontdesk"},NT_GUIDE_DEFAULT='clinic-admin';
+function ntHowto(el){
+  const e=K.esc;
+  el.innerHTML=K.empty('Loading the guides\u2026');
+  fetch('assets/guides/guides.json').then(r=>r.json()).then(G=>{
+   const u=K.user()||{};const mine=(u.isOwner?null:NT_GUIDE_ROLES[u.role])||NT_GUIDE_DEFAULT;
+   let cur=mine;
+   const draw=()=>{
+    const g=G.find(x=>x.id===cur)||G[0];
+    el.innerHTML='<div class="card" style="padding:14px"><video controls playsinline preload="none" poster="assets/guides/'+g.id+'.jpg" style="width:100%;border-radius:10px;background:#000;aspect-ratio:16/9;display:block" aria-label="Video guide: '+e(g.app)+' for '+e(g.user)+'"><source src="assets/guides/'+g.id+'.mp4" type="video/mp4"></video>'+
+     '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><div><b>'+e(g.app)+' \u2014 for '+e(g.user)+'</b><div class="small muted">'+e(g.helpLine||'')+'</div></div>'+
+     (G.length>1?'<div class="chips">'+G.map(x=>'<button type="button" class="'+(x.id===cur?'on':'')+'" data-g="'+x.id+'">'+e(x.user)+'</button>').join('')+'</div>':'')+'</div></div>'+
+     '<div class="grid2" style="margin-top:14px">'+g.sections.map(s=>'<div class="card"><h3>'+e(s.title)+'</h3><ol style="margin:6px 0 0 18px;line-height:1.6">'+s.steps.map(st=>'<li>'+e(st.label)+'</li>').join('')+'</ol>'+(s.tip?'<p class="small muted" style="margin-top:8px">'+e(s.tip.label)+'</p>':'')+'</div>').join('')+'</div>';
+    el.querySelectorAll('[data-g]').forEach(b=>{b.onclick=()=>{cur=b.dataset.g;draw();window.scrollTo(0,0);};});
+   };
+   draw();
+  }).catch(()=>{el.innerHTML=K.empty('The guides need the internet the first time','Connect and open How to use again.');});
+}
+
 const APP_CONFIG={
  cloudSeed(K){return {};},
  cloudTagline:'Patient queue, appointments, records with vitals and prescriptions, and billing. Saved online and on your device, so the clinic keeps working without internet.',
@@ -807,7 +828,7 @@ const APP_CONFIG={
  ink:'#0c4a63',accent:'#1fb5c9',accentInk:'#03242e',smsBalance:526,
  tagline:'Queue, appointments, patient records and billing \u2014 kept on the clinic\u2019s own computer.',
  users:[{name:'Dr. Kwame Owusu-Ansah',role:'Doctor'},{name:'Nurse Adjei',role:'Front desk'},{name:'Mrs. Grace Boateng',role:'Administrator'}],
- nav:[{id:'queue',label:'Today\u2019s queue',icon:'list'},{id:'appts',label:'Appointments',icon:'cal'},{id:'patients',label:'Patients',icon:'users'},{id:'visits',label:'Visits and billing',icon:'cash'},{id:'setup',label:'Clinic setup',icon:'gear',roles:['Administrator','Doctor']}],
+ nav:[{id:'queue',label:'Today\u2019s queue',icon:'list'},{id:'appts',label:'Appointments',icon:'cal'},{id:'patients',label:'Patients',icon:'users'},{id:'visits',label:'Visits and billing',icon:'cash'},{id:'setup',label:'Clinic setup',icon:'gear',roles:['Administrator','Doctor']},{id:'howto',label:'How to use',icon:'book'}],
 
  seed(K){
   const r=K.rng(21);
@@ -834,6 +855,7 @@ const APP_CONFIG={
  },
 
  views:{
+  howto(el){ntHowto(el);},
   queue(el){
    const draw=()=>{
     const list=T('appointments').filter(a=>a.date===today()&&a.status!=='cancelled').sort((a,b)=>(a.q||99)-(b.q||99)||a.time.localeCompare(b.time));

@@ -1,0 +1,207 @@
+[
+ {
+  "id": "clinic-admin",
+  "app": "NYANSATEK Clinic",
+  "user": "Administrators & Owners",
+  "helpLine": "Practitioners · Queue · Consultation and prescriptions · Billing · Staff",
+  "sections": [
+   {
+    "title": "Signing in",
+    "steps": [
+     {
+      "label": "Sign in with your email and the password we sent you"
+     },
+     {
+      "label": "Choose your own password the first time"
+     },
+     {
+      "label": "Forgot it? Tap Forgot password"
+     }
+    ]
+   },
+   {
+    "title": "Clinic setup",
+    "steps": [
+     {
+      "label": "Clinic setup → Add practitioner"
+     }
+    ]
+   },
+   {
+    "title": "Patients and appointments",
+    "steps": [
+     {
+      "label": "Patients → Register patient"
+     },
+     {
+      "label": "Appointments → Book appointment"
+     }
+    ]
+   },
+   {
+    "title": "Today's queue",
+    "steps": [
+     {
+      "label": "Check in → Waiting, with a queue number"
+     }
+    ]
+   },
+   {
+    "title": "The consultation",
+    "steps": [
+     {
+      "label": "Call in, then Finish visit"
+     },
+     {
+      "label": "Vitals, diagnosis and prescription"
+     },
+     {
+      "label": "Fee, payment, and the printed prescription"
+     },
+     {
+      "label": "Patient history: every visit, vitals and diagnosis"
+     }
+    ]
+   },
+   {
+    "title": "Payments and balances",
+    "steps": [
+     {
+      "label": "Visits and billing: take payment on a balance"
+     }
+    ]
+   },
+   {
+    "title": "Staff logins and your plan",
+    "steps": [
+     {
+      "label": "Settings → Users → Add user"
+     },
+     {
+      "label": "Each role sees only its own screens"
+     },
+     {
+      "label": "Someone leaves? Edit → switch them off"
+     },
+     {
+      "label": "Your plan: renew from Settings"
+     }
+    ]
+   },
+   {
+    "title": "No internet? Keep working",
+    "steps": [
+     {
+      "label": "Offline: keep working, it catches up later"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "clinic-doctor",
+  "app": "NYANSATEK Clinic",
+  "user": "Doctors & Nurses",
+  "helpLine": "Queue · Vitals and diagnosis · Prescriptions · Patient history",
+  "sections": [
+   {
+    "title": "Signing in",
+    "steps": [
+     {
+      "label": "Sign in with the username the owner gave you"
+     },
+     {
+      "label": "Choose your own password the first time"
+     }
+    ]
+   },
+   {
+    "title": "Today's queue",
+    "steps": [
+     {
+      "label": "Check in → Waiting, with a queue number"
+     }
+    ]
+   },
+   {
+    "title": "The consultation",
+    "steps": [
+     {
+      "label": "Call in, then Finish visit"
+     },
+     {
+      "label": "Vitals, diagnosis and prescription"
+     },
+     {
+      "label": "Fee, payment, and the printed prescription"
+     },
+     {
+      "label": "Patient history: every visit, vitals and diagnosis"
+     }
+    ]
+   },
+   {
+    "title": "No internet? Keep working",
+    "steps": [
+     {
+      "label": "Offline: keep working, it catches up later"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "clinic-frontdesk",
+  "app": "NYANSATEK Clinic",
+  "user": "Front Desk",
+  "helpLine": "Register patients · Appointments · Queue · Payments",
+  "sections": [
+   {
+    "title": "Signing in",
+    "steps": [
+     {
+      "label": "Sign in with the username the owner gave you"
+     },
+     {
+      "label": "Choose your own password the first time"
+     }
+    ]
+   },
+   {
+    "title": "Patients and appointments",
+    "steps": [
+     {
+      "label": "Patients → Register patient"
+     },
+     {
+      "label": "Appointments → Book appointment"
+     }
+    ]
+   },
+   {
+    "title": "Today's queue",
+    "steps": [
+     {
+      "label": "Check in → Waiting, with a queue number"
+     }
+    ]
+   },
+   {
+    "title": "Payments and balances",
+    "steps": [
+     {
+      "label": "Visits and billing: take payment on a balance"
+     }
+    ]
+   },
+   {
+    "title": "No internet? Keep working",
+    "steps": [
+     {
+      "label": "Offline: keep working, it catches up later"
+     }
+    ]
+   }
+  ]
+ }
+]
