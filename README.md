@@ -1,7 +1,7 @@
 # NYANSATEK Clinic
 
 Patient queue, appointments, patient records with vitals and allergies, diagnoses, printed prescriptions, fees and payments.
-Served at https://webstar-7.github.io/clinic/ and sold through https://nyansatek.systems/product-clinic.html (GH₵500/month, GH₵5,000/year).
+Served at https://clinic.nyansatek.systems/ and sold through https://nyansatek.systems/product-clinic.html (GH₵500/month, GH₵5,000/year).
 
 - **Live edition** (default): owners sign in with their email, staff with a username the owner creates in Settings › Users.
   Roles: Administrator, Doctor and Front desk (front desk staff do not see diagnoses, vitals or prescriptions).
