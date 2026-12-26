@@ -1,0 +1,30 @@
+{
+"setup": {"t": "Configurer votre clinique (dans cet ordre)", "jump": "Mise en route", "body": [["ol", [
+ "Vérifiez votre nom, votre téléphone et votre adresse, et ajoutez votre logo, dans Réglages. {go:settings|Ouvrir les Réglages}",
+ "Ouvrez <b>Configuration de la clinique</b> et ajoutez vos médecins et autres praticiens, en indiquant qui prend des rendez-vous. {go:setup}",
+ "Créez les identifiants : <b>Médecin</b> pour les médecins, <b>Accueil</b> pour la réception. Le personnel d’accueil ne voit jamais les diagnostics, constantes ni ordonnances. {go:settings|Ouvrir les Réglages}",
+ "Enregistrez vos patients réguliers, ou ajoutez chacun à sa première visite. {go:patients}",
+ "Choisissez si les patients reçoivent des SMS de rappel de rendez-vous (Ghana uniquement). {go:settings|Ouvrir les Réglages}"]]]},
+"screens": {"t": "Ce que fait chaque écran", "jump": "Écrans", "body": [["screens", [
+ ["dashboard", "Vue d’ensemble", "Patients en attente, vus aujourd’hui, sommes encaissées et factures impayées."],
+ ["queue", "File du jour", "Patients en attente, en consultation et vus, dans l’ordre d’arrivée."],
+ ["appts", "Rendez-vous", "Prendre des rendez-vous et envoyer des rappels."],
+ ["patients", "Patients", "Dossiers patients : informations, allergies et toutes les visites passées."],
+ ["visits", "Visites et facturation", "Chaque visite avec ses honoraires, et les factures encore impayées."],
+ ["setup", "Configuration de la clinique", "Médecins et praticiens."],
+ ["sms", "Messages", "Rappels et suivis aux patients."],
+ ["settings", "Réglages", "Informations, logo, identifiants du personnel, SMS et nom d’expéditeur, votre formule."]]]]},
+"queue": {"t": "La visite d’un patient", "jump": "La visite d’un patient", "body": [["ol", [
+ "Un patient avec rendez-vous arrive : <b>File du jour</b> → touchez <b>Enregistrer l’arrivée</b> sur sa carte dans Rendez-vous du jour. Il reçoit un numéro et passe dans <b>En attente</b>. {go:queue}",
+ "Pas de rendez-vous ? Touchez <b>+ Patient sans rendez-vous</b> et choisissez le patient (ou enregistrez-le), le médecin et le motif.",
+ "Quand le médecin est prêt, touchez <b>Appeler</b> sur le patient suivant. Il passe dans <b>En consultation</b>.",
+ "Le médecin touche <b>Terminer la visite</b> et note les constantes (température, tension, pouls, poids), le diagnostic et les notes, l’ordonnance, les honoraires et ce qui a été payé, puis <b>Enregistrer la visite</b>.",
+ "Imprimez l’ordonnance et le reçu pour le patient.",
+ "Paiement partiel ? Le solde apparaît dans <b>Visites et facturation</b> → Factures impayées. Touchez <b>Encaisser</b> quand il paie. {go:visits}"]],
+ ["tip", "Les identifiants d’accueil enregistrent les arrivées et encaissent, mais ne voient jamais les diagnostics, constantes ni ordonnances."]]},
+"appts": {"t": "Rendez-vous et rappels", "jump": "Rendez-vous et rappels", "body": [["ol", [
+ "Ouvrez <b>Rendez-vous</b> → <b>Prendre rendez-vous</b> : patient, médecin, date et heure, motif. {go:appts}",
+ "Touchez <b>Envoyer un rappel</b> sur un rendez-vous pour prévenir le patient par SMS (Ghana).",
+ "Chaque après-midi, touchez <b>Rappeler les patients de demain</b> pour prévenir d’un coup tous ceux qui ont rendez-vous demain.",
+ "À leur arrivée, ajoutez-les à la file comme d’habitude. {go:queue}"]]]}
+}
