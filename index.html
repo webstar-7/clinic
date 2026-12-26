@@ -349,12 +349,12 @@ const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fmtDate=s=>{if(!s)return '\u2014';const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();};
 const fmtDay=s=>{const d=parse(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];};
 const nowTime=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());};
-const money=n=>'GH\u20B5'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const LOC=()=>window.NT_LOC||{s:'GH\u20B5',d:2}; const CURS=()=>LOC().s.trim(); const money=n=>{const c=LOC();return c.s+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:c.d,maximumFractionDigits:c.d});};
 const sum=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x),0);
 const firstName=n=>{n=String(n||'').replace(/^((mr|mrs|ms|dr|pharm|rev|pastor|elder|nurse|madam|hon|prof|deaconess|deacon)\.?\s+)+/i,'');return n.split(/\s+/)[0]||'';};
 const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const hex2rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';};
-Object.assign(K,{firstName,esc,pad,today,addDays,diffDays,fmtDate,fmtDay,nowTime,money,sum,initials,dstr,parse});
+Object.assign(K,{firstName,esc,pad,today,addDays,diffDays,fmtDate,fmtDay,nowTime,money,sum,initials,dstr,parse,cur:CURS});
 K.rng=seed=>{let s=(seed>>>0)||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
 K.pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
 
@@ -829,7 +829,7 @@ const docs=()=>{const l=T('practitioners').filter(x=>x.active!=='no').map(x=>x.n
 const clinical=()=>{const u=K.user();return !u||u.role!=='Front desk';};   // diagnoses, vitals and prescriptions stay with clinical staff
 const vitalsLine=v=>[v.temp?'Temp '+v.temp+'\u00B0C':'',v.bp?'BP '+v.bp:'',v.pulse?'Pulse '+v.pulse:'',v.weight?v.weight+' kg':''].filter(Boolean).join(' \u00B7 ');
 const printRx=v=>{const p=get('patients',v.patientId)||{};K.printDoc('Prescription','<p><b>Patient:</b> '+esc(p.name||'')+' ('+esc(p.code||'')+') \u00B7 '+age(p.dob)+' yrs \u00B7 '+esc(p.gender||'')+'</p><p><b>Allergies:</b> '+esc(p.allergies||'None known')+'</p><p><b>Date:</b> '+fmtDate(v.date)+'</p>'+(v.diagnosis?'<p><b>Diagnosis:</b> '+esc(v.diagnosis)+'</p>':'')+'<h2>Rx</h2><p style="white-space:pre-wrap;font-size:15px">'+esc(v.rx||'')+'</p><p style="margin-top:40px">Prescriber: '+esc(v.doctor)+'<br><br>Signature: ______________________</p>');};
-const takePay=(v,after)=>K.formModal({title:'Take payment \u2014 '+pname(v.patientId),saveLabel:'Record payment',fields:[{k:'amount',l:'Amount (GH\u20B5)',t:'number',step:'0.01',def:bal(v),req:1},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
+const takePay=(v,after)=>K.formModal({title:'Take payment \u2014 '+pname(v.patientId),saveLabel:'Record payment',fields:[{k:'amount',l:'Amount ('+K.cur()+')',t:'number',step:'0.01',def:bal(v),req:1},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
   onSave:x=>{if(!(x.amount>0)){K.toast('Enter an amount','bad');return false;}v.paid=(v.paid||0)+x.amount;v.payments=(v.payments||[]).concat([{date:today(),amount:x.amount,method:x.method,by:(K.user()||{}).name||''}]);K.save();K.log('Payment '+money(x.amount)+' \u2014 '+pname(v.patientId));if(after)after();K.showReceipt(visitReceipt(v));}});
 const pname=id=>{const p=get('patients',id);return p?p.name:'\u2014';};
 const pOpts=()=>T('patients').map(p=>({v:p.id,l:p.name+' ('+p.code+')'}));
@@ -934,7 +934,7 @@ const APP_CONFIG={
     walk:()=>K.formModal({title:'Walk-in patient',fields:[{k:'patientId',l:'Patient',t:'pick',opts:pOpts,req:1,w:'full'},{k:'reason',l:'Reason for visit',req:1,w:'full'},{k:'doctor',l:'See',t:'select',opts:docs,blank:false}],
       onSave:v=>{add('appointments',{patientId:v.patientId,date:today(),time:nowTime(),doctor:v.doctor,reason:v.reason,status:'waiting',q:nextQ()});K.log('Walk-in: '+pname(v.patientId));draw();}}),
     fin:id=>{const a=get('appointments',id);
-     K.formModal({title:'Finish visit \u2014 '+pname(a.patientId),saveLabel:'Save visit',fields:[{k:'temp',l:'Temperature (\u00B0C)',t:'number',step:'0.1'},{k:'bp',l:'Blood pressure',ph:'e.g. 120/80'},{k:'pulse',l:'Pulse (per min)',t:'number'},{k:'weight',l:'Weight (kg)',t:'number',step:'0.1'},{k:'diagnosis',l:'Diagnosis and notes',t:'textarea'},{k:'rx',l:'Prescription',t:'textarea',hint:'One medicine per line, with dose and duration. It prints for the patient to take to a pharmacy.'},{k:'fee',l:'Fee (GH\u20B5)',t:'number',step:'0.01',req:1,def:80},{k:'paid',l:'Paid now (GH\u20B5)',t:'number',step:'0.01',def:80},{k:'method',l:'Payment method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
+     K.formModal({title:'Finish visit \u2014 '+pname(a.patientId),saveLabel:'Save visit',fields:[{k:'temp',l:'Temperature (\u00B0C)',t:'number',step:'0.1'},{k:'bp',l:'Blood pressure',ph:'e.g. 120/80'},{k:'pulse',l:'Pulse (per min)',t:'number'},{k:'weight',l:'Weight (kg)',t:'number',step:'0.1'},{k:'diagnosis',l:'Diagnosis and notes',t:'textarea'},{k:'rx',l:'Prescription',t:'textarea',hint:'One medicine per line, with dose and duration. It prints for the patient to take to a pharmacy.'},{k:'fee',l:'Fee ('+K.cur()+')',t:'number',step:'0.01',req:1,def:80},{k:'paid',l:'Paid now ('+K.cur()+')',t:'number',step:'0.01',def:80},{k:'method',l:'Payment method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
       onSave:v=>{const vis=add('visits',{patientId:a.patientId,date:today(),doctor:a.doctor,complaint:a.reason,diagnosis:v.diagnosis,rx:v.rx||'',temp:v.temp||'',bp:v.bp||'',pulse:v.pulse||'',weight:v.weight||'',fee:v.fee,paid:v.paid||0,method:v.method,payments:(v.paid||0)>0?[{date:today(),amount:v.paid,method:v.method,by:(K.user()||{}).name||''}]:[]});upd('appointments',id,{status:'done'});
        K.log('Visit completed \u2014 '+pname(a.patientId));draw();if(vis.rx)K.confirm('Print the prescription for '+pname(a.patientId)+'?','Print prescription',()=>printRx(vis));else if(vis.paid>0)K.showReceipt(visitReceipt(vis));}});}
    });
@@ -970,7 +970,7 @@ const APP_CONFIG={
   visits(el){
    K.crud(el,{table:'visits',noun:'visit',addLabel:'Record visit',search:[v=>pname(v.patientId),'complaint','diagnosis','doctor'],searchPh:'Search visits\u2026',range:{key:'date',def:'week'},sort:(a,b)=>b.date.localeCompare(a.date),
     cols:[{l:'Date',f:v=>fmtDate(v.date)},{l:'Patient',f:v=>'<b>'+esc(pname(v.patientId))+'</b><span class="sub2">'+esc(v.complaint)+'</span>'},{l:'Seen by',k:'doctor'},{l:'Fee',cls:'num',f:v=>money(v.fee)},{l:'Paid',cls:'num',f:v=>money(v.paid)},{l:'Balance',cls:'num',f:v=>bal(v)>0?badge(money(bal(v)),'warn'):badge('Settled','ok')}],
-    fields:[{k:'patientId',l:'Patient',t:'pick',opts:pOpts,req:1,w:'full'},{k:'date',l:'Date',t:'date',req:1},{k:'doctor',l:'Seen by',t:'select',opts:docs,blank:false},{k:'complaint',l:'Complaint',req:1,w:'full'},{k:'diagnosis',l:'Diagnosis and notes',t:'textarea'},{k:'fee',l:'Fee (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'paid',l:'Paid (GH\u20B5)',t:'number',step:'0.01'},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
+    fields:[{k:'patientId',l:'Patient',t:'pick',opts:pOpts,req:1,w:'full'},{k:'date',l:'Date',t:'date',req:1},{k:'doctor',l:'Seen by',t:'select',opts:docs,blank:false},{k:'complaint',l:'Complaint',req:1,w:'full'},{k:'diagnosis',l:'Diagnosis and notes',t:'textarea'},{k:'fee',l:'Fee ('+K.cur()+')',t:'number',step:'0.01',req:1},{k:'paid',l:'Paid ('+K.cur()+')',t:'number',step:'0.01'},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
     defaults:()=>({date:today(),paid:0}),before:v=>{v.paid=v.paid||0;return v;},
     summary:rows=>K.strip([['Billed',money(sum(rows,v=>v.fee))],['Collected',money(sum(rows,v=>v.paid))],['Outstanding',money(sum(rows,bal))],['Visits',rows.length]]),
     actions:[{a:'p',l:'Take payment',show:v=>bal(v)>0,fn:(v,paint)=>takePay(v,paint)},{a:'r',l:'Receipt',fn:v=>K.showReceipt(visitReceipt(v))},{a:'x',l:'Prescription',show:v=>!!v.rx&&clinical(),fn:v=>printRx(v)}]});
